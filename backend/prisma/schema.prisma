@@ -1,0 +1,420 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PriceCategory {
+  OFFICIAL_RETAIL
+  REGIONAL_RETAIL
+  ESTIMATED_MARKET
+  VERIFIED_MARKET
+}
+
+enum VerificationStatus {
+  VERIFIED
+  ESTIMATED
+  DEMONSTRATION
+  UNVERIFIED
+}
+
+enum ProviderType {
+  DEMONSTRATION
+  OFFICIAL_MANUFACTURER
+  PUBLIC_API
+  MARKET_SURVEY
+  EXCHANGE_RATE
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique // "USER", "ADMIN"
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  users       User[]
+
+  @@map("roles")
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  passwordHash String          @map("password_hash")
+  fullName     String          @map("full_name")
+  roleId       String          @map("role_id")
+  isActive     Boolean         @default(true) @map("is_active")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  role        Role            @relation(fields: [roleId], references: [id])
+  preferences UserPreference?
+  favorites   Favorite[]
+  auditLogs   AuditLog[]
+
+  @@index([roleId])
+  @@map("users")
+}
+
+model UserPreference {
+  id                 String        @id @default(cuid())
+  userId             String        @unique @map("user_id")
+  preferredCurrency  String        @default("USD") @map("preferred_currency")
+  preferredCountryId String?       @map("preferred_country_id")
+  preferredStateId   String?       @map("preferred_state_id")
+  preferredCityId    String?       @map("preferred_city_id")
+  preferredMarketId  String?       @map("preferred_market_id")
+  theme              String        @default("light")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredCountry Country?      @relation(fields: [preferredCountryId], references: [id], onDelete: SetNull)
+  preferredState   State?        @relation(fields: [preferredStateId], references: [id], onDelete: SetNull)
+  preferredCity    City?         @relation(fields: [preferredCityId], references: [id], onDelete: SetNull)
+  preferredMarket  MobileMarket? @relation(fields: [preferredMarketId], references: [id], onDelete: SetNull)
+
+  @@map("user_preferences")
+}
+
+model Brand {
+  id              String       @id @default(cuid())
+  name            String       @unique
+  slug            String       @unique
+  logoUrl         String?      @map("logo_url")
+  countryOfOrigin String       @map("country_of_origin")
+  foundedYear     Int?         @map("founded_year")
+  description     String
+  history         String
+  popularSeries   String[]     @map("popular_series")
+  websiteUrl      String?      @map("website_url")
+  isPopular       Boolean      @default(false) @map("is_popular")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  smartphones Smartphone[]
+
+  @@index([isPopular])
+  @@map("brands")
+}
+
+model Smartphone {
+  id              String                    @id @default(cuid())
+  brandId         String                    @map("brand_id")
+  model           String
+  slug            String                    @unique
+  releaseDate     DateTime?                 @map("release_date")
+  releaseYear     Int?                      @map("release_year")
+  availability    String                    @default("Available")
+  isTrending      Boolean                   @default(false) @map("is_trending")
+  isLatestLaunch  Boolean                   @default(false) @map("is_latest_launch")
+  primaryImageUrl String?                   @map("primary_image_url")
+  summary         String?
+  createdAt       DateTime                  @default(now()) @map("created_at")
+  updatedAt       DateTime                  @updatedAt @map("updated_at")
+
+  brand          Brand                     @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  specifications SmartphoneSpecification?
+  images         ProductImage[]
+  marketPrices   MarketPrice[]
+  priceHistory   PriceHistory[]
+  favorites      Favorite[]
+
+  @@unique([brandId, model])
+  @@index([brandId])
+  @@index([isTrending])
+  @@index([isLatestLaunch])
+  @@index([releaseDate])
+  @@map("smartphones")
+}
+
+model SmartphoneSpecification {
+  id                String     @id @default(cuid())
+  smartphoneId      String     @unique @map("smartphone_id")
+
+  // General
+  operatingSystem   String?    @map("operating_system")
+  networkTechnology String?    @map("network_technology")
+  simInfo           String?    @map("sim_info")
+
+  // Display
+  screenSize        String?    @map("screen_size")
+  displayTechnology String?    @map("display_technology")
+  resolution        String?
+  refreshRate       String?    @map("refresh_rate")
+  screenProtection  String?    @map("screen_protection")
+
+  // Performance
+  processor         String?
+  chipset           String?
+  cpu               String?
+  gpu               String?
+  ram               String?
+  storage           String?
+  expandableStorage String?    @map("expandable_storage")
+
+  // Camera
+  mainCamera        String?    @map("main_camera")
+  ultraWideCamera   String?    @map("ultra_wide_camera")
+  telephotoCamera   String?    @map("telephoto_camera")
+  frontCamera       String?    @map("front_camera")
+  videoRecording    String?    @map("video_recording")
+
+  // Battery
+  batteryCapacity   String?    @map("battery_capacity")
+  chargingSpeed     String?    @map("charging_speed")
+  wirelessCharging  String?    @map("wireless_charging")
+
+  // Other
+  fingerprint       String?
+  faceUnlock        String?    @map("face_unlock")
+  waterResistance   String?    @map("water_resistance")
+  connectivity      String?
+  dimensions        String?
+  weight            String?
+  colours           String?
+
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  smartphone Smartphone @relation(fields: [smartphoneId], references: [id], onDelete: Cascade)
+
+  @@map("smartphone_specifications")
+}
+
+model ProductImage {
+  id           String     @id @default(cuid())
+  smartphoneId String     @map("smartphone_id")
+  imageUrl     String     @map("image_url")
+  altText      String?    @map("alt_text")
+  colorName    String?    @map("color_name")
+  isPrimary    Boolean    @default(false) @map("is_primary")
+  sortOrder    Int        @default(0) @map("sort_order")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  smartphone Smartphone @relation(fields: [smartphoneId], references: [id], onDelete: Cascade)
+
+  @@index([smartphoneId])
+  @@map("product_images")
+}
+
+model Country {
+  id           String           @id @default(cuid())
+  name         String           @unique
+  code         String           @unique // ISO 3166-1 alpha-2
+  currencyCode String           @map("currency_code")
+  flagEmoji    String?          @map("flag_emoji")
+  region       String?
+  createdAt    DateTime         @default(now()) @map("created_at")
+
+  states          State[]
+  cities          City[]
+  userPreferences UserPreference[]
+
+  @@map("countries")
+}
+
+model State {
+  id        String           @id @default(cuid())
+  countryId String           @map("country_id")
+  name      String
+  code      String?
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  country         Country          @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  cities          City[]
+  userPreferences UserPreference[]
+
+  @@unique([countryId, name])
+  @@index([countryId])
+  @@map("states")
+}
+
+model City {
+  id        String           @id @default(cuid())
+  stateId   String           @map("state_id")
+  countryId String           @map("country_id")
+  name      String
+  isPopular Boolean          @default(false) @map("is_popular")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  state           State            @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  country         Country          @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  markets         MobileMarket[]
+  userPreferences UserPreference[]
+
+  @@unique([stateId, name])
+  @@index([stateId])
+  @@index([countryId])
+  @@map("cities")
+}
+
+model MobileMarket {
+  id              String           @id @default(cuid())
+  cityId          String           @map("city_id")
+  name            String
+  slug            String           @unique
+  address         String?
+  description     String?
+  latitude        Float?
+  longitude       Float?
+  establishedInfo String?          @map("established_info")
+  isPopular       Boolean          @default(false) @map("is_popular")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  city            City             @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  shops           MobileShop[]
+  marketPrices    MarketPrice[]
+  priceHistory    PriceHistory[]
+  favorites       Favorite[]
+  userPreferences UserPreference[]
+
+  @@unique([cityId, name])
+  @@index([cityId])
+  @@index([isPopular])
+  @@map("mobile_markets")
+}
+
+model MobileShop {
+  id                    String       @id @default(cuid())
+  marketId              String       @map("market_id")
+  name                  String
+  floorOrUnit           String?      @map("floor_or_unit")
+  publicAddress         String?      @map("public_address")
+  category              String       @default("Multi-Brand Retail")
+  dataSourceName        String       @default("Public Directory Reference") @map("data_source_name")
+  isVerifiedPublicListing Boolean    @default(false) @map("is_verified_public_listing")
+  createdAt             DateTime     @default(now()) @map("created_at")
+  updatedAt             DateTime     @updatedAt @map("updated_at")
+
+  market MobileMarket @relation(fields: [marketId], references: [id], onDelete: Cascade)
+
+  @@index([marketId])
+  @@map("mobile_shops")
+}
+
+model DataSource {
+  id              String         @id @default(cuid())
+  name            String         @unique
+  slug            String         @unique
+  providerType    ProviderType   @map("provider_type")
+  description     String?
+  baseUrl         String?        @map("base_url")
+  isActive        Boolean        @default(true) @map("is_active")
+  isDemonstration Boolean        @default(true) @map("is_demonstration")
+  lastSyncedAt    DateTime?      @map("last_synced_at")
+  lastStatus      String?        @map("last_status")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  marketPrices MarketPrice[]
+  priceHistory PriceHistory[]
+
+  @@map("data_sources")
+}
+
+model MarketPrice {
+  id                  String             @id @default(cuid())
+  smartphoneId        String             @map("smartphone_id")
+  marketId            String             @map("market_id")
+  dataSourceId        String             @map("data_source_id")
+  currency            String
+  variantLabel        String             @default("Standard") @map("variant_label")
+  priceAmount         Decimal            @map("price_amount") @db.Decimal(14, 2)
+  previousPriceAmount Decimal?           @map("previous_price_amount") @db.Decimal(14, 2)
+  priceDifference     Decimal?           @map("price_difference") @db.Decimal(14, 2)
+  percentageChange    Float?             @map("percentage_change")
+  priceCategory       PriceCategory      @default(ESTIMATED_MARKET) @map("price_category")
+  verificationStatus  VerificationStatus @default(DEMONSTRATION) @map("verification_status")
+  collectedAt         DateTime           @default(now()) @map("collected_at")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+
+  smartphone   Smartphone     @relation(fields: [smartphoneId], references: [id], onDelete: Cascade)
+  market       MobileMarket   @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  dataSource   DataSource     @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  priceHistory PriceHistory[]
+
+  @@unique([smartphoneId, marketId, variantLabel, priceCategory])
+  @@index([smartphoneId])
+  @@index([marketId])
+  @@index([dataSourceId])
+  @@index([percentageChange])
+  @@index([collectedAt])
+  @@map("market_prices")
+}
+
+model PriceHistory {
+  id                 String             @id @default(cuid())
+  marketPriceId      String?            @map("market_price_id")
+  smartphoneId       String             @map("smartphone_id")
+  marketId           String             @map("market_id")
+  dataSourceId       String             @map("data_source_id")
+  currency           String
+  variantLabel       String             @default("Standard") @map("variant_label")
+  priceAmount        Decimal            @map("price_amount") @db.Decimal(14, 2)
+  priceCategory      PriceCategory      @default(ESTIMATED_MARKET) @map("price_category")
+  verificationStatus VerificationStatus @default(DEMONSTRATION) @map("verification_status")
+  recordedAt         DateTime           @default(now()) @map("recorded_at")
+  createdAt          DateTime           @default(now()) @map("created_at")
+
+  marketPrice MarketPrice? @relation(fields: [marketPriceId], references: [id], onDelete: SetNull)
+  smartphone  Smartphone   @relation(fields: [smartphoneId], references: [id], onDelete: Cascade)
+  market      MobileMarket @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  dataSource  DataSource   @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+
+  @@index([smartphoneId, marketId, recordedAt])
+  @@index([recordedAt])
+  @@index([marketId])
+  @@map("price_history")
+}
+
+model ExchangeRate {
+  id             String   @id @default(cuid())
+  baseCurrency   String   @default("USD") @map("base_currency")
+  targetCurrency String   @map("target_currency")
+  rate           Decimal  @db.Decimal(16, 6)
+  sourceName     String   @default("Demonstration Reference Rate") @map("source_name")
+  isLiveApi      Boolean  @default(false) @map("is_live_api")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([baseCurrency, targetCurrency])
+  @@map("exchange_rates")
+}
+
+model Favorite {
+  id           String        @id @default(cuid())
+  userId       String        @map("user_id")
+  smartphoneId String?       @map("smartphone_id")
+  marketId     String?       @map("market_id")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  smartphone Smartphone?   @relation(fields: [smartphoneId], references: [id], onDelete: Cascade)
+  market     MobileMarket? @relation(fields: [marketId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, smartphoneId])
+  @@unique([userId, marketId])
+  @@index([userId])
+  @@map("favorites")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  details    Json?
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

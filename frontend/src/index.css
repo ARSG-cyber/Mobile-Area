@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .ma-card {
+    @apply rounded-3xl border border-slate-200/80 bg-white shadow-card transition-all duration-300 dark:border-white/10 dark:bg-charcoal;
+  }
+
+  .ma-card-hover {
+    @apply ma-card hover:-translate-y-1 hover:border-lavender/50 hover:shadow-card-hover dark:hover:border-lavender/40;
+  }
+
+  .ma-dark-card {
+    @apply rounded-3xl border border-white/10 bg-charcoal text-white shadow-cinematic transition-all duration-300;
+  }
+
+  .ma-glass {
+    @apply rounded-2xl border border-white/15 bg-charcoal/70 text-white backdrop-blur-xl shadow-glass;
+  }
+
+  .ma-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-lavender px-5 py-2.5 text-sm font-semibold text-obsidian shadow-sm transition-all duration-200 hover:bg-lavender-soft hover:scale-[1.01] focus:outline-none focus:ring-2 focus:ring-lavender focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-obsidian;
+  }
+
+  .ma-btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-sm font-medium text-white backdrop-blur-md transition-all duration-200 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-lavender;
+  }
+
+  .ma-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-pearl px-4 py-2.5 text-sm font-medium text-obsidian transition-all duration-200 hover:bg-slate-200/70 focus:outline-none focus:ring-2 focus:ring-lavender disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15;
+  }
+
+  .ma-input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-obsidian placeholder:text-muted focus:border-lavender focus:outline-none focus:ring-2 focus:ring-lavender/25 dark:border-white/15 dark:bg-obsidian dark:text-white dark:placeholder:text-muted;
+  }
+
+  .ma-badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+}
+
+/* Smooth cinematic silk ribbon background utility */
+.ma-silk-bg {
+  background-color: #08090D;
+  background-image:
+    radial-gradient(ellipse 75% 60% at 72% 28%, rgba(169, 154, 239, 0.24), transparent 60%),
+    radial-gradient(ellipse 55% 45% at 22% 72%, rgba(214, 200, 255, 0.14), transparent 65%),
+    radial-gradient(circle at 50% 0%, rgba(169, 154, 239, 0.12), transparent 55%);
+}
